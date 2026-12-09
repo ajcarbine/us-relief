@@ -1,0 +1,87 @@
+# Single source of truth for the viewer and the print pipeline.
+# Values marked PLACEHOLDER are still open decisions. Change them here only.
+
+[regions]
+# Postal codes of states to build. Lower 48 only: Alaska and Hawaii are excluded
+# (decided 2026-12-08). To add one, list it here and set its projection below.
+included = [
+  "AL", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "ID", "IL", "IN",
+  "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT",
+  "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA",
+  "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
+]
+
+# Features merged into a neighbor before anything else. DC is ~3 mm across at
+# 1:6M, so it becomes part of Maryland (decided 2026-12-08).
+merge = { DC = "MD" }
+
+[projections]
+lower48 = "EPSG:5070"   # CONUS Albers Equal Area
+alaska = "EPSG:3338"    # unused while AK is excluded
+hawaii = "ESRI:102007"  # unused while HI is excluded
+
+[boundaries]
+# US Census Cartographic Boundary file, cb_<year>_us_state_<resolution>.
+# 5m is generalized for roughly 1:5M display, which matches ~1:6M prints.
+year = 2025
+resolution = "5m"
+
+[scale]
+denominator = 6_000_000      # PLACEHOLDER: map is 1:denominator
+vertical_exaggeration = 20.0 # PLACEHOLDER: pick by test print (10-30x)
+
+[print]
+base_thickness_mm = 4.0       # PLACEHOLDER: same for every piece
+fit_clearance_mm = 0.2        # PLACEHOLDER: total gap between neighbors; each side insets half
+min_feature_mm = 3.0          # parts narrower than this are dropped or merged (decided 2026-12-08)
+nozzle_mm = 0.4
+bed_usable_mm = [215.0, 215.0]
+max_height_mm = 270.0         # Neptune 3 Pro Z is 280 mm
+
+# Print geometry only (shared/build/print_states.topojson). The viewer's
+# states.topojson keeps the real geography, small islands included.
+#
+# Polygon parts narrower than min_feature_mm are dropped if they border no other
+# state (islands). A narrow part that borders another state needs an explicit
+# entry here, or the build stops and lists it. Each entry names a part by
+# state and a lon/lat point near it (within 5 km).
+#   drop   - remove the part
+#   merge  - give the part to the neighbor `into` (must share a border with it)
+#   bridge - join the part to the nearest wide part of its own state with a
+#            straight strip over the water. The print pipeline should hold the
+#            strip at base thickness (sea level), so it bottoms out.
+[print.parts]
+bridge_width_mm = 1.5     # PLACEHOLDER
+fixups = [
+  { action = "drop", state = "DE", at = [-75.565, 39.613], note = "sliver on the NJ bank of the Delaware" },
+  { action = "merge", state = "KY", at = [-89.516, 36.537], into = "TN", note = "Kentucky Bend" },
+  { action = "bridge", state = "NY", at = [-74.152, 40.571], note = "Staten Island, bridged to Brooklyn across the Narrows" },
+  { action = "bridge", state = "RI", at = [-71.168, 41.542], note = "Aquidneck Island and Tiverton, bridged to Bristol" },
+]
+
+[simplify]
+# Topology-preserving Douglas-Peucker tolerance, as a fraction of min_feature_mm
+# at print scale. 0.1 x 3 mm = 0.3 mm on the print = 1.8 km at 1:6M.
+tolerance_fraction = 0.1
+
+# Four colors: index 0-3 matches the color ids in shared/build/colors.json.
+# `filament` is what to buy; `hex` is for the viewer and previews. PLACEHOLDERS.
+[[palette]]
+name = "sage"
+filament = "Sage Green matte PLA"
+hex = "#9CAF88"
+
+[[palette]]
+name = "sand"
+filament = "Sand / Beige matte PLA"
+hex = "#D9C9A3"
+
+[[palette]]
+name = "sky"
+filament = "Sky Blue matte PLA"
+hex = "#8DB4D9"
+
+[[palette]]
+name = "terracotta"
+filament = "Terracotta matte PLA"
+hex = "#C97B5D"

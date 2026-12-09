@@ -19,6 +19,9 @@ viewer/data/
 # Personal project guide for Claude Code (kept local)
 CLAUDE.md
 
+# Local Claude Code settings (launch config etc.)
+.claude/
+
 # OS / editor
 .DS_Store
 *.swp

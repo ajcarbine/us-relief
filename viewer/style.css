@@ -1,0 +1,36 @@
+html, body { margin: 0; height: 100%; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #222; }
+#map { position: absolute; inset: 0; }
+
+#panel {
+  position: absolute; top: 10px; left: 10px; width: 230px; max-height: calc(100% - 80px); overflow: auto;
+  background: rgba(255, 255, 255, 0.94); border-radius: 6px; padding: 10px 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+#panel h1 { font-size: 15px; margin: 0 0 8px; }
+#panel fieldset { border: 0; border-top: 1px solid #ddd; margin: 10px 0 0; padding: 6px 0 0; }
+#panel legend { font-weight: 600; padding: 0 4px 0 0; }
+#panel fieldset > label { display: block; margin: 3px 0; }
+#panel label.slider span { display: flex; justify-content: space-between; }
+#panel input[type=range] { width: 100%; margin: 4px 0; }
+#panel button { font: inherit; padding: 2px 8px; margin: 2px 4px 2px 0; cursor: pointer; }
+#panel .note { color: #666; font-size: 12px; margin: 8px 0 0; }
+#panel code { font-size: 11px; }
+#regions button { min-width: 70px; }
+
+#swatches { list-style: none; padding: 0; margin: 6px 0 0; }
+#swatches li { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+#swatches .chip { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.3); flex: none; }
+#swatches .count { margin-left: auto; color: #666; }
+
+#readout {
+  position: absolute; left: 10px; bottom: 30px; padding: 4px 8px; border-radius: 4px;
+  background: rgba(255, 255, 255, 0.9); font-variant-numeric: tabular-nums; pointer-events: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+#readout b { font-weight: 600; }
+
+#error {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: 480px;
+  background: #fff3f0; border: 1px solid #d9644a; border-radius: 6px; padding: 12px 16px;
+}
+#error code { background: #fde3dc; padding: 1px 4px; }

@@ -1,0 +1,26 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Downloaded raw data (re-fetch with the fetch scripts)
+shared/data/*
+!shared/data/.gitkeep
+
+# Derived outputs (rebuild with `uv run build-shared` and the print pipeline)
+shared/build/
+print/out/
+viewer/data/
+*.stl
+*.3mf
+
+# Personal project guide for Claude Code (kept local)
+CLAUDE.md
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/

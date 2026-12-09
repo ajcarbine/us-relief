@@ -6,6 +6,7 @@ Data and code used by both `viewer/` and `print/`. Settings live in `config.toml
 uv run build-shared        # fetch (if needed) + build everything below
 uv run fetch-boundaries    # only the Census download (--force to re-fetch)
 uv run pytest              # checks on the built outputs
+uv run build-viewer        # convert outputs + config for viewer/ (viewer/data/)
 ```
 
 Outputs in `build/` (gitignored, rebuild any time):

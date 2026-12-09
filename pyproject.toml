@@ -15,6 +15,7 @@ dependencies = [
 [project.scripts]
 fetch-boundaries = "usrelief.fetch:main"
 build-shared = "usrelief.build:main"
+build-viewer = "usrelief.viewer_data:main"
 
 [dependency-groups]
 dev = [

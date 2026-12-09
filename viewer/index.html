@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>US Relief viewer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <aside id="panel">
+    <h1>US Relief</h1>
+
+    <label class="slider">
+      <span>Vertical exaggeration <output id="exag-value">5×</output></span>
+      <input id="exag" type="range" min="1" max="30" step="0.5" value="5">
+    </label>
+    <button id="exag-print" type="button" title="Print exaggeration from shared/config.toml">Use print value</button>
+
+    <fieldset>
+      <legend>Layers</legend>
+      <label><input id="t-print" type="checkbox"> Print preview</label>
+      <label><input id="t-hillshade" type="checkbox" checked> Hillshade</label>
+      <label><input id="t-tint" type="checkbox"> Elevation color</label>
+      <label><input id="t-roads" type="checkbox" checked> Roads</label>
+      <label><input id="t-labels" type="checkbox" checked> Labels</label>
+    </fieldset>
+
+    <div id="print-legend" hidden>
+      <p class="note">Print preview: <span id="print-exag"></span> exaggeration, colors from
+        <code>shared/config.toml</code>. Mercator here; the print is Albers.</p>
+      <ul id="swatches"></ul>
+    </div>
+
+    <fieldset>
+      <legend>Go to</legend>
+      <div id="regions"></div>
+    </fieldset>
+
+    <p class="note" id="dem-note"></p>
+    <p class="note">Drag to pan · right-drag or Ctrl-drag to tilt and rotate · Shift + arrows also tilt and rotate.</p>
+  </aside>
+
+  <div id="readout" aria-live="off">Move the cursor over the map</div>
+  <div id="error" hidden></div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

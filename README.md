@@ -13,7 +13,16 @@ uv run build-shared
 uv run pytest
 ```
 
-`shared/README.md` describes each output. `viewer/` and `print/` come next.
+`shared/README.md` describes each output.
+
+The 3D viewer (see `viewer/README.md`):
+
+```bash
+uv run build-viewer
+python3 -m http.server 8000 --directory viewer   # then open http://localhost:8000
+```
+
+`print/` comes next.
 
 ## License
 

@@ -22,7 +22,13 @@ uv run build-viewer
 python3 -m http.server 8000 --directory viewer   # then open http://localhost:8000
 ```
 
-`print/` comes next.
+3D-printable pieces (see `print/README.md`); whole states are in progress, the
+test-print kit works:
+
+```bash
+uv run fetch-elevation
+uv run print-test-kit      # print/out/test_kit/
+```
 
 ## License
 

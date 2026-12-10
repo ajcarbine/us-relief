@@ -105,6 +105,12 @@ Workers & Pages → Create → Import a repository → `ajcarbine/us-relief`:
 | Deploy command | `npx wrangler deploy` |
 | Preview builds | enabled; command `npx wrangler preview` |
 
+The Cloudflare Workers and Pages GitHub app must have access to this repo
+(GitHub → Settings → Applications → Cloudflare Workers and Pages → Repository
+access). Without it, the first build still works, because the dashboard
+starts it and the repo is public. After that, pushes never reach Cloudflare,
+and Cloudflare posts no build status or PR comments.
+
 Python comes from `.python-version` (3.13); the build image's default (3.14)
 is outside `requires-python`. Then, under Settings → Domains & Routes, add the
 custom domain `relief.carbine.dev`. Finally, add the Actions `test` check as

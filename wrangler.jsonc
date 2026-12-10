@@ -14,5 +14,8 @@
   // workers.dev stays on: PR previews live there
   // (<preview>-us-relief.<subdomain>.workers.dev).
   "workers_dev": true,
-  "preview_urls": true
+  "preview_urls": true,
+  // Required by `wrangler preview` (the PR preview command), even when empty.
+  // Assets and compatibility settings stay at the top level.
+  "previews": {}
 }

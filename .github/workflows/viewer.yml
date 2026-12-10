@@ -1,0 +1,138 @@
+# Build and test the shared data and the viewer, then deploy viewer/ to
+# Cloudflare Workers static assets (issue #6).
+#
+#   push to main        -> test, then deploy to production (relief.carbine.dev)
+#   PR from this repo    -> test, then upload a preview version (pr-<n> alias)
+#   PR from a fork       -> test only: no secrets, no preview
+#
+# Code from a PR runs only in `test`, which has no secrets. The deploy jobs
+# never check out the repo: they upload the artifact `test` built, using
+# wrangler pinned below.
+
+name: viewer
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: viewer-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  WRANGLER_VERSION: 4.172.1  # bump by hand; Dependabot doesn't see it
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Name the Census download
+        id: census
+        run: |
+          name=$(uv run --frozen python -c "from usrelief.config import Config; print(Config.load().boundary_zip.name)")
+          echo "zip=$name" >> "$GITHUB_OUTPUT"
+
+      # The zip is fixed for a given year and resolution, so its name is the key.
+      - name: Cache the Census download
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: shared/data/${{ steps.census.outputs.zip }}
+          key: census-${{ steps.census.outputs.zip }}
+
+      - run: uv run --frozen build-shared
+      - run: uv run --frozen build-viewer
+      - run: uv run --frozen pytest
+
+      - name: Upload the site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: site
+          path: |
+            wrangler.jsonc
+            viewer/
+          include-hidden-files: true  # viewer/.assetsignore
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy-production:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: {}
+    environment:
+      name: production
+      url: https://relief.carbine.dev
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: site
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes "wrangler@${WRANGLER_VERSION}" deploy \
+            --message "main ${GITHUB_SHA::7}"
+
+  deploy-preview:
+    needs: test
+    # Same-repo PRs only. Fork PRs get no secrets anyway; skip rather than fail.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write  # the preview-link comment
+    environment:
+      name: preview
+      url: ${{ steps.upload.outputs.url }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: site
+
+      # Uploads a version without deploying it: production keeps serving the
+      # deployed version. The pr-<n> alias always points at the PR's latest push.
+      - name: Upload preview version
+        id: upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          npx --yes "wrangler@${WRANGLER_VERSION}" versions upload \
+            --preview-alias "pr-${PR}" \
+            --message "PR #${PR} ${HEAD_SHA::7}"
+          url=$(jq -r 'select(.type == "version-upload") | .preview_alias_url // .preview_url // empty' "$WRANGLER_OUTPUT_FILE_PATH" | tail -n1)
+          if [ -z "$url" ]; then
+            echo "::error::wrangler reported no preview URL"; exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Link the preview on the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          URL: ${{ steps.upload.outputs.url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          body="Viewer preview: $URL (updated for ${HEAD_SHA::7})"
+          gh pr comment "$PR" --edit-last --create-if-none --body "$body"

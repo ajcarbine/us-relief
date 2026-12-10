@@ -1,0 +1,3 @@
+# Files in viewer/ that are not served (wrangler reads this on deploy).
+README.md
+.assetsignore

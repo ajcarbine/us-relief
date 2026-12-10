@@ -1,0 +1,18 @@
+// Cloudflare Workers static-assets config for the viewer (issue #6).
+// No Worker script: Cloudflare serves viewer/ as-is. Workers Builds (the
+// Cloudflare GitHub app) builds and deploys it; the build settings live in the
+// Cloudflare dashboard and are recorded in viewer/README.md#deploy.
+//
+// The custom domain (relief.carbine.dev) is attached in the dashboard, not
+// here, as for wc2026.
+{
+  "name": "us-relief",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": "./viewer"
+  },
+  // workers.dev stays on: PR previews live there
+  // (<preview>-us-relief.<subdomain>.workers.dev).
+  "workers_dev": true,
+  "preview_urls": true
+}

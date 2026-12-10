@@ -3,6 +3,8 @@
 Interactive 3D relief map of the lower 48. Plain HTML and ES modules, no build
 tool. MapLibre GL JS is loaded from jsDelivr, pinned in `sources.js`.
 
+Live at <https://relief.carbine.dev> (see [Deploy](#deploy)).
+
 ## Run
 
 From the repo root:
@@ -67,6 +69,46 @@ All are free and keyless. Checked 2026-12-09.
 | Library | [MapLibre GL JS](https://maplibre.org) 6.21.0 via jsDelivr | BSD-3-Clause. v6 is ESM-only and needs WebGL 2. |
 
 To swap a source, edit `sources.js`.
+
+## Deploy
+
+Cloudflare Workers Builds (the Cloudflare GitHub app, set up in the
+dashboard) serves `viewer/` as Workers static assets with no Worker script.
+Cloudflare builds on its own servers, so no Cloudflare token is stored in
+GitHub. `wrangler.jsonc` at the repo root is the Worker config, and
+`package.json` pins wrangler (Dependabot keeps it current).
+
+- **Push to `main`:** Cloudflare builds and tests, then runs `wrangler deploy`
+  to <https://relief.carbine.dev>.
+- **Other branches and PRs:** Cloudflare builds and tests, then runs
+  `wrangler preview` to make a Preview named after the branch, at
+  `https://<branch>-us-relief.<subdomain>.workers.dev`. On a PR, Cloudflare's
+  bot comments the link.
+- **GitHub Actions** (`.github/workflows/viewer.yml`) runs the same build and
+  tests with no secrets. It is the required check for merging into `main`.
+
+If the build or tests fail, Cloudflare deploys nothing. `viewer/data/` is
+built on each run and never committed. `viewer/.assetsignore` keeps this
+README from being served. Response headers (for example a future service
+worker's `Service-Worker-Allowed`) go in `viewer/_headers`.
+
+### Cloudflare settings (dashboard, one-time)
+
+Workers & Pages → Create → Import a repository → `ajcarbine/us-relief`:
+
+| setting | value |
+|---|---|
+| Worker name | `us-relief` (must match `wrangler.jsonc`) |
+| Production branch | `main` |
+| Root directory | `/` |
+| Build command | `uv run build-shared && uv run build-viewer && uv run pytest` |
+| Deploy command | `npx wrangler deploy` |
+| Preview builds | enabled; command `npx wrangler preview` |
+
+Python comes from `.python-version` (3.13); the build image's default (3.14)
+is outside `requires-python`. Then, under Settings → Domains & Routes, add the
+custom domain `relief.carbine.dev`. Finally, add the Actions `test` check as
+required in the "main through pull requests" ruleset.
 
 ## Known quirks
 

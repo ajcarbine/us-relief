@@ -27,3 +27,7 @@ CLAUDE.md
 *.swp
 .idea/
 .vscode/
+
+# Wrangler local state
+.wrangler/
+node_modules/

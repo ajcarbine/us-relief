@@ -1,0 +1,51 @@
+# Build and test the shared data and the viewer on every push to main and
+# every PR. Deploys are not done here: Cloudflare Workers Builds (the
+# Cloudflare GitHub app) builds and deploys on its own, running the same build
+# and tests first. See viewer/README.md#deploy. This job is the required check
+# for merging into main.
+
+name: viewer
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: viewer-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Name the Census download
+        id: census
+        run: |
+          name=$(uv run --frozen python -c "from usrelief.config import Config; print(Config.load().boundary_zip.name)")
+          echo "zip=$name" >> "$GITHUB_OUTPUT"
+
+      # The zip is fixed for a given year and resolution, so its name is the key.
+      - name: Cache the Census download
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: shared/data/${{ steps.census.outputs.zip }}
+          key: census-${{ steps.census.outputs.zip }}
+
+      - run: uv run --frozen build-shared
+      - run: uv run --frozen build-viewer
+      - run: uv run --frozen pytest
+

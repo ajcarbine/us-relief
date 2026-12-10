@@ -7,3 +7,7 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: npm  # wrangler, pinned in package.json
+    directory: /
+    schedule:
+      interval: weekly

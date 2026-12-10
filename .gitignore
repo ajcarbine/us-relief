@@ -30,3 +30,4 @@ CLAUDE.md
 
 # Wrangler local state
 .wrangler/
+node_modules/

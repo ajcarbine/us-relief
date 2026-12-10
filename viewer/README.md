@@ -72,49 +72,43 @@ To swap a source, edit `sources.js`.
 
 ## Deploy
 
-`.github/workflows/viewer.yml` serves `viewer/` as Cloudflare Workers static
-assets (no Worker script). The config is `wrangler.jsonc` at the repo root.
+Cloudflare Workers Builds (the Cloudflare GitHub app, set up in the
+dashboard) serves `viewer/` as Workers static assets with no Worker script.
+Cloudflare builds on its own servers, so no Cloudflare token is stored in
+GitHub. `wrangler.jsonc` at the repo root is the Worker config, and
+`package.json` pins wrangler (Dependabot keeps it current).
 
-- **`test`** (every push to `main` and every PR): `build-shared`,
-  `build-viewer`, `pytest`, then it uploads `viewer/` plus `wrangler.jsonc` as
-  an artifact. The Census zip is cached under its file name. This job has no
-  secrets.
-- **`deploy-production`** (push to `main` only, after `test`):
-  `wrangler deploy` of that artifact, in the `production` environment.
-- **`deploy-preview`** (PRs from branches in this repo, after `test`):
-  `wrangler versions upload --preview-alias pr-<n>`, in the `preview`
-  environment. This uploads a version without deploying it. The bot comments
-  the URL (`https://pr-<n>-us-relief.<subdomain>.workers.dev`) on the PR.
-  Fork PRs get `test` only.
+- **Push to `main`:** Cloudflare builds and tests, then runs `wrangler deploy`
+  to <https://relief.carbine.dev>.
+- **Other branches and PRs:** Cloudflare builds and tests, then runs
+  `wrangler preview` to make a Preview named after the branch, at
+  `https://<branch>-us-relief.<subdomain>.workers.dev`. On a PR, Cloudflare's
+  bot comments the link.
+- **GitHub Actions** (`.github/workflows/viewer.yml`) runs the same build and
+  tests with no secrets. It is the required check for merging into `main`.
 
-The deploy jobs never check out the repo, so PR code runs only in `test`.
-`viewer/data/` is built in CI and never committed. `viewer/.assetsignore` keeps
-this README from being served. Response headers (for example a future service
+If the build or tests fail, Cloudflare deploys nothing. `viewer/data/` is
+built on each run and never committed. `viewer/.assetsignore` keeps this
+README from being served. Response headers (for example a future service
 worker's `Service-Worker-Allowed`) go in `viewer/_headers`.
 
-Wrangler is pinned in the workflow (`WRANGLER_VERSION`). Bump it by hand,
-because Dependabot only updates the actions.
+### Cloudflare settings (dashboard, one-time)
 
-### One-time setup
+Workers & Pages → Create → Import a repository → `ajcarbine/us-relief`:
 
-1. **Cloudflare tokens.** Create two account API tokens with only
-   *Account → Workers Scripts → Edit*, limited to this account, with no zone
-   permissions. Use one for production and one for previews, so either can be
-   revoked alone.
-2. **GitHub environments.** `production`: deployment branches limited to
-   `main`, secret `CLOUDFLARE_API_TOKEN`, variable `CLOUDFLARE_ACCOUNT_ID`.
-   `preview`: the preview token and the same variable.
-3. **First deploy.** Merge to `main`, or run `npx wrangler deploy` locally.
-   Preview uploads fail until the Worker exists.
-4. **Custom domain.** In the dashboard, open Workers & Pages → `us-relief` →
-   Settings → Domains & Routes → Add → Custom domain `relief.carbine.dev`. It
-   is kept out of `wrangler.jsonc` so that deploys need no zone access.
-5. **Ruleset.** Add the `test` check as required in "main through pull
-   requests".
+| setting | value |
+|---|---|
+| Worker name | `us-relief` (must match `wrangler.jsonc`) |
+| Production branch | `main` |
+| Root directory | `/` |
+| Build command | `uv run build-shared && uv run build-viewer && uv run pytest` |
+| Deploy command | `npx wrangler deploy` |
+| Preview builds | enabled; command `npx wrangler preview` |
 
-A Cloudflare token can't be limited to one Worker. The preview token could
-therefore also deploy production, but only someone who can push a branch to
-this repo can reach it.
+Python comes from `.python-version` (3.13); the build image's default (3.14)
+is outside `requires-python`. Then, under Settings → Domains & Routes, add the
+custom domain `relief.carbine.dev`. Finally, add the Actions `test` check as
+required in the "main through pull requests" ruleset.
 
 ## Known quirks
 
